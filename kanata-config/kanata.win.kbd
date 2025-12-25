@@ -1,0 +1,106 @@
+;; The default layer and an actions layer
+;; Switching between layers is done by holding the spacebar
+
+(deflocalkeys-macos
+  § 86
+)
+
+(defcfg
+  ;; This enables processing of keys that are not in defsrc
+  process-unmapped-keys yes
+  macos-dev-names-include ("NK65")
+)
+
+;; Define the source keys that will be intercepted by kanata
+(defsrc
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  caps a    s    d    f    g    h    j    k    l    ;    '    ret
+  lsft  z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl lmet lalt           spc             ralt
+)
+
+
+;; tap-hold aliases
+(defalias
+  grv (tap-hold 200 200 grv esc) ;; grave accent
+  ;; Tap-hold for 1-10: tap for number, hold for function key
+  1 (tap-hold 200 200 1 f1)
+  2 (tap-hold 200 200 2 f2)
+  3 (tap-hold 200 200 3 f3)
+  4 (tap-hold 200 200 4 f4)
+  5 (tap-hold 200 200 5 f5)
+  6 (tap-hold 200 200 6 f6)
+  7 (tap-hold 200 200 7 f7)
+  8 (tap-hold 200 200 8 f8)
+  9 (tap-hold 200 200 9 f9)
+  0 (tap-hold 200 200 0 f10)
+  - (tap-hold 200 200 - f11)
+  = (tap-hold 200 200 = f12)
+)
+
+(defvirtualkeys
+  ;; virtual versions of lmet and lctrl (for use in input chords)
+  vlmet lmet
+  vlctrl lctrl
+  vlalt lalt
+)
+
+(deftemplate on-release-release-all-vkeys ()
+  (on-release release-virtualkey vlctrl)
+  (on-release release-virtualkey vlalt)
+  (on-release release-virtualkey vlmet)
+)
+
+(defalias
+  lmet (multi lmet (on-press release-virtualkey vlmet) (t! on-release-release-all-vkeys))
+  lctrl (multi lctrl (on-press release-virtualkey vlctrl) (on-release release-virtualkey vlalt) (release-key lmet))
+  tab (switch ;; (real key condition) -> (release + fake key hold) -> 
+    ((input real lctl)) (multi (release-key lmet) (on-release press-virtualkey vlctrl) (macro C-tab)) break
+    ((input real lalt)) (multi (release-key lctrl) (on-press press-virtualkey vlalt) (macro A-tab)) break
+    () tab break
+  )
+  bspc (switch ;; (real key condition) -> (release + fake key hold) -> 
+    ((input real lctl)) (unmod lalt bspc) break
+    () bspc break
+  )
+  
+)
+
+;; layer switching aliases
+(defalias
+  ;; Alias for layer-toggle to switch to the actions layer when spacebar is held
+  act (layer-toggle actions)
+  
+  ;; Tap-hold for spacebar: tap for space, hold for actions layer
+  spc (tap-hold 200 200 spc @act)
+)	
+
+;; action key aliases
+(defalias
+  ;; next word forward
+  nxtw A-right
+  ;; prev word backward
+  prvw A-left
+  ;; start of line
+  🏠 M-left
+  ;; end of line
+  ➡️🏠 M-right
+)
+
+(deflayer qwerty
+  @grv @1   @2   @3   @4   @5   @6   @7   @8   @9   @0   @-   @=   @bspc
+  @tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  ralt  a    s    d    f    g    h    j    k    l    ;    '    ret
+  lsft   z    x    c    v    b    n    m    ,    .    /    rsft
+  @lmet lalt @lctrl           @spc           del
+)
+
+
+(deflayer actions
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    pgup e    r    t    y    u    @prvw up @nxtw [    ]    \
+  ralt @🏠 pgdn @➡️🏠  f    g    h    j    left down rght '    ret
+  lsft  z    x    c    v    b    n    m    ,    .    /    rsft
+  lmet lalt lctrl             spc            del
+)
